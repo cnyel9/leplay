@@ -3,10 +3,7 @@ package com.leplay.app
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -41,15 +38,7 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -63,7 +52,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
-import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.backdrops.LayerBackdrop
@@ -81,11 +69,8 @@ import com.kyant.shapes.Capsule
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -96,52 +81,6 @@ import kotlinx.coroutines.launch
  * Glass off both controls resolve to the plain Material Switch and Slider,
  * keeping the single-switch rule: glass off means zero glass anywhere.
  */
-
-/** Watches a press and its drag without consuming them, so the control under it still gets the click. */
-private suspend fun PointerInputScope.inspectDragGestures(
-    onDragStart: (down: PointerInputChange) -> Unit = {},
-    onDragEnd: (change: PointerInputChange) -> Unit = {},
-    onDragCancel: () -> Unit = {},
-    onDrag: (change: PointerInputChange, dragAmount: Offset) -> Unit,
-) {
-    awaitEachGesture {
-        val initialDown = awaitFirstDown(false, PointerEventPass.Initial)
-        val down = awaitFirstDown(false)
-        onDragStart(down)
-        onDrag(initialDown, Offset.Zero)
-        val up = drag(initialDown.id) { onDrag(it, it.positionChange()) }
-        if (up == null) onDragCancel() else onDragEnd(up)
-    }
-}
-
-private suspend inline fun AwaitPointerEventScope.drag(
-    pointerId: PointerId,
-    onDrag: (PointerInputChange) -> Unit,
-): PointerInputChange? {
-    if (currentEvent.changes.fastFirstOrNull { it.id == pointerId }?.pressed != true) return null
-    var pointer = pointerId
-    while (true) {
-        val change = awaitDragOrUp(pointer) ?: return null
-        if (change.isConsumed) return null
-        if (change.changedToUpIgnoreConsumed()) return change
-        onDrag(change)
-        pointer = change.id
-    }
-}
-
-private suspend inline fun AwaitPointerEventScope.awaitDragOrUp(pointerId: PointerId): PointerInputChange? {
-    var pointer = pointerId
-    while (true) {
-        val event = awaitPointerEvent()
-        val change = event.changes.fastFirstOrNull { it.id == pointer } ?: return null
-        if (change.changedToUpIgnoreConsumed()) {
-            val other = event.changes.fastFirstOrNull { it.pressed } ?: return change
-            pointer = other.id
-        } else if (change.previousPosition != change.position) {
-            return change
-        }
-    }
-}
 
 /**
  * Velocity squash-and-stretch, after LiquidTracker in AndroidLiquidGlassView
@@ -224,98 +163,6 @@ private fun rememberLiquidStretchState(
 private fun Modifier.liquidStretch(state: LiquidStretchState): Modifier = graphicsLayer {
     scaleX = state.scaleX
     scaleY = state.scaleY
-}
-
-/**
- * A value a finger drags (a thumb): it follows on a stiff spring, the thumb
- * swells while held, and its velocity is tracked so it can stretch along its
- * travel.
- */
-private class DampedDragAnimation(
-    private val animationScope: CoroutineScope,
-    initialValue: Float,
-    val valueRange: ClosedRange<Float>,
-    private val visibilityThreshold: Float,
-    private val initialScale: Float,
-    private val pressedScale: Float,
-    val onDragStarted: DampedDragAnimation.(position: Offset) -> Unit,
-    val onDragStopped: DampedDragAnimation.() -> Unit,
-    val onDrag: DampedDragAnimation.(size: androidx.compose.ui.unit.IntSize, dragAmount: Offset) -> Unit,
-) {
-    private val valueSpec = spring(1f, 1000f, visibilityThreshold)
-    private val velocitySpec get() = spring(0.5f, 300f, visibilityThreshold * 10f)
-    private val pressSpec = spring(1f, 1000f, 0.001f)
-    private val scaleXSpec get() = spring(0.6f, 250f, 0.001f)
-    private val scaleYSpec get() = spring(0.7f, 250f, 0.001f)
-
-    private val valueAnim = Animatable(initialValue, visibilityThreshold)
-    private val velocityAnim = Animatable(0f, 5f)
-    private val pressAnim = Animatable(0f, 0.001f)
-    private val scaleXAnim = Animatable(initialScale, 0.001f)
-    private val scaleYAnim = Animatable(initialScale, 0.001f)
-    private val mutex = MutatorMutex()
-    private val tracker = VelocityTracker()
-
-    val value: Float get() = valueAnim.value
-    val progress: Float get() = (value - valueRange.start) / (valueRange.endInclusive - valueRange.start)
-    val targetValue: Float get() = valueAnim.targetValue
-    val pressProgress: Float get() = pressAnim.value
-    val scaleX: Float get() = scaleXAnim.value
-    val scaleY: Float get() = scaleYAnim.value
-    val velocity: Float get() = velocityAnim.value
-
-    val modifier: Modifier = Modifier.pointerInput(Unit) {
-        inspectDragGestures(
-            onDragStart = { down -> onDragStarted(down.position); press() },
-            onDragEnd = { onDragStopped(); release() },
-            onDragCancel = { onDragStopped(); release() },
-        ) { _, dragAmount -> onDrag(size, dragAmount) }
-    }
-
-    fun press() {
-        tracker.resetTracking()
-        animationScope.launch {
-            launch { pressAnim.animateTo(1f, pressSpec) }
-            launch { scaleXAnim.animateTo(pressedScale, scaleXSpec) }
-            launch { scaleYAnim.animateTo(pressedScale, scaleYSpec) }
-        }
-    }
-
-    fun release() {
-        animationScope.launch {
-            awaitFrame()
-            if (value != targetValue) {
-                val threshold = (valueRange.endInclusive - valueRange.start) * 0.025f
-                snapshotFlow { valueAnim.value }.filter { abs(it - valueAnim.targetValue) < threshold }.first()
-            }
-            launch { pressAnim.animateTo(0f, pressSpec) }
-            launch { scaleXAnim.animateTo(initialScale, scaleXSpec) }
-            launch { scaleYAnim.animateTo(initialScale, scaleYSpec) }
-        }
-    }
-
-    fun updateValue(value: Float) {
-        val target = value.coerceIn(valueRange)
-        animationScope.launch { valueAnim.animateTo(target, valueSpec) { updateVelocity() } }
-    }
-
-    fun animateToValue(value: Float) {
-        animationScope.launch {
-            mutex.mutate {
-                press()
-                val target = value.coerceIn(valueRange)
-                launch { valueAnim.animateTo(target, valueSpec) }
-                if (velocity != 0f) launch { velocityAnim.animateTo(0f, velocitySpec) }
-                release()
-            }
-        }
-    }
-
-    private fun updateVelocity() {
-        tracker.addPosition(System.currentTimeMillis(), Offset(value, 0f))
-        val v = tracker.calculateVelocity().x / (valueRange.endInclusive - valueRange.start)
-        animationScope.launch { velocityAnim.animateTo(v, velocitySpec) }
-    }
 }
 
 /** The thumb both controls share: an opaque white capsule at rest, a refracting lens while held. */
