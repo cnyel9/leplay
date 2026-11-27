@@ -124,7 +124,7 @@ dependencies {
 
 
     implementation(project(":backdrop"))
-    implementation("io.github.kyant0:shapes:1.2.1")
+    implementation("io.github.kyant0:shapes:1.0.0")
 
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-dash:$media3")

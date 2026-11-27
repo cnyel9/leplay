@@ -952,8 +952,8 @@ fun LiquidMiniPlayer(
                         shape = { shape },
                         effects = {
                             vibrancy()
-                            blur(18f.dp.toPx())
-                            lens(18f.dp.toPx(), 18f.dp.toPx(), chromaticAberration = true)
+                            blur(8f.dp.toPx())
+                            lens(16f.dp.toPx(), 24f.dp.toPx(), chromaticAberration = true)
                         },
                         onDrawSurface = { drawRect(glassTint) },
                     )

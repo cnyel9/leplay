@@ -40,5 +40,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
-    implementation("io.github.kyant0:shapes:1.2.1")
+    // Pinned to 1.0.0, the version this module was written against (and the one
+    // LeDocs uses): RoundedRectangularShape.cornerRadii() exists only there;
+    // shapes 1.2.x replaced it with corners() and the module would not compile.
+    implementation("io.github.kyant0:shapes:1.0.0")
 }
