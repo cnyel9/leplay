@@ -139,6 +139,7 @@ import coil.request.ImageRequest
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.throttleBackdrops
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -568,7 +569,10 @@ fun ShortsScreen(
         } else {
             VerticalPager(
                 state = pager,
-                modifier = Modifier.fillMaxSize(),
+                // While the pager flies, the glass rail buttons on each page
+                // re-record their backdrop ten times a second instead of on
+                // every frame (the LeDocs throttle pattern, 0.1.7-test2).
+                modifier = Modifier.fillMaxSize().throttleBackdrops { pager.isScrollInProgress },
                 beyondViewportPageCount = 1,
                 pageSpacing = 0.dp,
             ) { index ->

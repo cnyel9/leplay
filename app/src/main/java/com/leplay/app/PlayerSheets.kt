@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.throttleBackdrops
 import kotlin.math.abs
 
 /** YouTube's exact speed ladder, now including the 2.25x and 2.5x presets. */
@@ -87,16 +88,10 @@ fun SpeedSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SpeedStepButton(Icons.Rounded.Remove, I18n.t("slower", "Slower")) { apply(value - 0.25f) }
-            Slider(
+            GlassSlider(
                 value = value,
-                onValueChange = { value = PlaybackSpeed.snap(it.coerceIn(0.25f, 2.5f)) },
-                onValueChangeFinished = { state.commitSpeed(value) },
-                valueRange = 0.25f..2.5f,
-                colors = SliderDefaults.colors(
-                    thumbColor = c.onSurface,
-                    activeTrackColor = c.onSurface,
-                    inactiveTrackColor = c.surfaceContainerHighest,
-                ),
+                onChange = { apply(it) },
+                range = 0.25f..2.5f,
                 modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
             )
             SpeedStepButton(Icons.Rounded.Add, I18n.t("faster", "Faster")) { apply(value + 0.25f) }
@@ -135,15 +130,9 @@ fun SpeedSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            Switch(
+            GlassToggle(
                 checked = PlaybackSpeed.remember,
-                onCheckedChange = { state.toggleRememberSpeed() },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = c.onPrimary,
-                    checkedTrackColor = c.primary,
-                    uncheckedThumbColor = c.onSurfaceVariant,
-                    uncheckedTrackColor = c.surfaceContainerHighest,
-                ),
+                onChange = { state.toggleRememberSpeed() },
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -239,15 +228,9 @@ fun AudioTrackSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Uni
                     fontWeight = FontWeight.SemiBold,
                 )
             }
-            Switch(
+            GlassToggle(
                 checked = state.selectedSubtitleLanguage != null,
-                onCheckedChange = { state.setCaptions(it) },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = c.onPrimary,
-                    checkedTrackColor = c.primary,
-                    uncheckedThumbColor = c.onSurfaceVariant,
-                    uncheckedTrackColor = c.surfaceContainerHighest,
-                ),
+                onChange = { state.setCaptions(it) },
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -361,6 +344,9 @@ private fun PlayerGlassSheet(
 ) {
     val c = MaterialTheme.colorScheme
     BackHandler(onBack = onDismiss)
+    // While a glass sheet is open, the page scene below freezes into one
+    // texture instead of redrawing under the sheet (0.1.7-test2).
+    OverlayFreezeEffect()
     val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
     val spec = glassSpec(
         shape = shape,
@@ -415,10 +401,12 @@ private fun PlayerGlassSheet(
                 )
                 CircleAction(Icons.Rounded.Close, I18n.t("close", "Close"), onDismiss)
             }
+            val sheetScroll = rememberScrollState()
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
+                    .throttleBackdrops { sheetScroll.isScrollInProgress }
+                    .verticalScroll(sheetScroll),
                 content = content,
             )
         }

@@ -174,7 +174,7 @@ fun HomeFilterChips(
             )
             Box(
                 modifier = Modifier
-                    .then(if (isSelected) Modifier.clip(RoundedCornerShape(8.dp)).background(chipBg) else Modifier.pageGlass(RoundedCornerShape(8.dp), chipBg))
+                    .then(if (isSelected) Modifier.clip(RoundedCornerShape(8.dp)).background(chipBg) else Modifier.glassWash(RoundedCornerShape(8.dp), chipBg))
                     .pressable(pressedScale = 0.94f) { onSelect(filter) }
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
@@ -317,7 +317,7 @@ fun SubFilterChips(
             }
             Box(
                 modifier = Modifier
-                    .then(if (isSelected) Modifier.clip(RoundedCornerShape(8.dp)).background(subChipBg) else Modifier.pageGlass(RoundedCornerShape(8.dp), subChipBg))
+                    .then(if (isSelected) Modifier.clip(RoundedCornerShape(8.dp)).background(subChipBg) else Modifier.glassWash(RoundedCornerShape(8.dp), subChipBg))
                     .pressable(pressedScale = 0.94f) { onSelect(filter) }
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
@@ -1231,7 +1231,7 @@ fun SearchSortChips(selected: SearchSort, onSelect: (SearchSort) -> Unit, modifi
             Box(
                 modifier = Modifier
                     .graphicsLayer { scaleX = scale; scaleY = scale }
-                    .then(if (isSelected) Modifier.clip(RoundedCornerShape(8.dp)).background(background) else Modifier.pageGlass(RoundedCornerShape(8.dp), background))
+                    .then(if (isSelected) Modifier.clip(RoundedCornerShape(8.dp)).background(background) else Modifier.glassWash(RoundedCornerShape(8.dp), background))
                     .pressable(pressedScale = 0.94f) { onSelect(sort) }
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,

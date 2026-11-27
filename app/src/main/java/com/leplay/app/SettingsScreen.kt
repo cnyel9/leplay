@@ -733,23 +733,19 @@ private fun SettingsCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    val settingsGlass = LocalSettingsBackdrop.current
     // The card owns the horizontal inset for ALL its rows (rebuild 125):
     // rows designed for the root page (SettingsRow) bring their own 14.dp,
     // so the padding must live in the card and the root-page usages pass
     // padded = false. Rebuild 124 wrapped bare switch rows in cards
     // without any inset, so titles touched the card edge and switches
     // overflowed it: the sub-screens read as broken, not glass.
+    // 0.1.7-test2: cards inside scrolling lists are the LeDocs wash (tint
+    // plus a static rim, no backdrop pass); real glass stays for the
+    // floating dialogs composed outside the recorded layer.
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (settingsGlass != null) {
-                    Modifier.ownLayerGlass(settingsGlass, RoundedCornerShape(18.dp), c.surfaceContainerHigh)
-                } else {
-                    Modifier.pageGlass(RoundedCornerShape(18.dp), c.surfaceContainerHigh)
-                },
-            )
+            .glassWash(RoundedCornerShape(18.dp), c.surfaceContainerHigh)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         content = content,
     )
@@ -1110,7 +1106,6 @@ private fun AppearanceThemeContent(context: Context) {
                 // the app (0.0.8-test3 rebuild 124, owner: sub-screens must
                 // be Liquid Glass too); the selected one keeps its solid
                 // primary ink so the choice stays unmistakable.
-                val themeGlass = LocalSettingsBackdrop.current
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -1118,8 +1113,7 @@ private fun AppearanceThemeContent(context: Context) {
                         .then(
                             when {
                                 on -> Modifier.clip(RoundedCornerShape(14.dp)).background(chipBg)
-                                themeGlass != null -> Modifier.ownLayerGlass(themeGlass, RoundedCornerShape(14.dp), c.surfaceContainerHigh)
-                                else -> Modifier.pageGlass(RoundedCornerShape(14.dp), c.surfaceContainerHigh)
+                                else -> Modifier.glassWash(RoundedCornerShape(14.dp), c.surfaceContainerHigh)
                             },
                         )
                         .padding(vertical = 10.dp),
@@ -1233,17 +1227,48 @@ private fun QualitySelectionDialog(
         240 to "240p",
         144 to "144p",
     )
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = c.surfaceContainer),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+    // Portal dialog (0.1.7-test2): composed in the root overlay layer, so
+    // the card refracts the real screen behind it; a platform Dialog window
+    // could never sample the app backdrop and stayed plain Material.
+    OverlayPortal {
+        BackHandler { onDismiss() }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.4f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
+            val portalBackdrop = LocalGlassBackdrop.current
             Column(
                 modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .widthIn(max = 420.dp)
                     .fillMaxWidth()
+                    .then(
+                        if (portalBackdrop != null) {
+                            Modifier.liquidGlass(
+                                portalBackdrop,
+                                glassSpec(
+                                    shape = RoundedCornerShape(24.dp),
+                                    tint = glassFill(0.85f),
+                                    blur = 26.dp,
+                                    refractionHeight = 16.dp,
+                                    refractionAmount = 24.dp,
+                                ),
+                            )
+                        } else {
+                            Modifier.clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer)
+                        },
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { }
                     .padding(20.dp)
                     .verticalScroll(rememberScrollState())
             ) {
@@ -1354,15 +1379,48 @@ private fun DownloadFolderSelectionDialog(
     onDismiss: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = c.surfaceContainer),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+    // Portal dialog (0.1.7-test2), same pattern as QualitySelectionDialog.
+    OverlayPortal {
+        BackHandler { onDismiss() }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.4f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+            val portalBackdrop = LocalGlassBackdrop.current
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .then(
+                        if (portalBackdrop != null) {
+                            Modifier.liquidGlass(
+                                portalBackdrop,
+                                glassSpec(
+                                    shape = RoundedCornerShape(24.dp),
+                                    tint = glassFill(0.85f),
+                                    blur = 26.dp,
+                                    refractionHeight = 16.dp,
+                                    refractionAmount = 24.dp,
+                                ),
+                            )
+                        } else {
+                            Modifier.clip(RoundedCornerShape(24.dp)).background(c.surfaceContainer)
+                        },
+                    )
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { }
+                    .padding(20.dp)
+            ) {
                 Text(
                     text = I18n.t("download_location", "Download Location"),
                     fontFamily = RoundedHeavy,
@@ -2048,17 +2106,10 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        val langGlass = LocalSettingsBackdrop.current
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(
-                    if (langGlass != null) {
-                        Modifier.ownLayerGlass(langGlass, RoundedCornerShape(14.dp), c.surfaceContainerLow)
-                    } else {
-                        Modifier.clip(RoundedCornerShape(14.dp)).background(c.surfaceContainerLow)
-                    },
-                )
+                .glassWash(RoundedCornerShape(14.dp), c.surfaceContainerLow)
                 .border(1.dp, c.onSurface.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
                 .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -2132,8 +2183,7 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
                                     tint = c.primary.copy(alpha = 0.30f),
                                 )
                                 isSelected -> Modifier.clip(RoundedCornerShape(14.dp)).background(c.primary.copy(alpha = 0.14f))
-                                rowGlass != null -> Modifier.ownLayerGlass(rowGlass, RoundedCornerShape(14.dp), c.surfaceContainerLow)
-                                else -> Modifier.clip(RoundedCornerShape(14.dp)).background(c.surfaceContainerLow.copy(alpha = 0.5f))
+                                else -> Modifier.glassWash(RoundedCornerShape(14.dp), c.surfaceContainerLow)
                             },
                         )
                         .border(
@@ -2202,17 +2252,10 @@ private fun SettingsProfileCard(
         label = "profileChevron",
     )
 
-    val settingsGlass = LocalSettingsBackdrop.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (settingsGlass != null) {
-                    Modifier.ownLayerGlass(settingsGlass, RoundedCornerShape(18.dp), c.surfaceContainerHigh)
-                } else {
-                    Modifier.pageGlass(RoundedCornerShape(18.dp), c.surfaceContainerHigh)
-                },
-            )
+            .glassWash(RoundedCornerShape(18.dp), c.surfaceContainerHigh)
             .padding(vertical = 2.dp)
     ) {
         Row(
@@ -2505,11 +2548,10 @@ private fun SettingsSwitchRow(
             )
         }
         Spacer(Modifier.width(6.dp))
-        Switch(
+        GlassToggle(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onChange = onCheckedChange,
             enabled = enabled,
-            colors = SwitchDefaults.colors(checkedTrackColor = c.primary),
         )
     }
 }

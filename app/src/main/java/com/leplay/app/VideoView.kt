@@ -1359,6 +1359,7 @@ private fun QualityRow(title: String, subtitle: String?, selected: Boolean, onCl
 fun PlayerSettingsSheet(state: PlayerState, backdrop: Backdrop, onDismiss: () -> Unit) {
     val c = MaterialTheme.colorScheme
     BackHandler(onBack = onDismiss)
+    OverlayFreezeEffect()
     val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
     val spec = glassSpec(
         shape = shape,

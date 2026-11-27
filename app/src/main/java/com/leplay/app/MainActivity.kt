@@ -107,6 +107,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -329,6 +330,9 @@ fun LePlayTubeApp() {
     val pageBackdrop = rememberLayerBackdrop()
     val playerBackdrop = rememberLayerBackdrop()
     val glassBackdrop = rememberCombinedBackdrop(pageBackdrop, playerBackdrop)
+    // Overlay portal host (0.1.7-test2): floating UI registered from anywhere
+    // in the tree is composed once above everything, refracting glassBackdrop.
+    val overlayHost = remember { LePlayOverlayHost() }
 
 
 
@@ -597,6 +601,7 @@ fun LePlayTubeApp() {
             androidx.compose.runtime.movableContentOf { m: Modifier -> VideoSurface(player.controller, m) }
         }
         CompositionLocalProvider(
+            LocalLePlayOverlayHost provides overlayHost,
             LocalVideoSurface provides if (pip.active) NoVideoSurface else sharedSurface,
             LocalPictureInPicture provides pip,
             LocalVideoMenu provides { optionsFor = it },
@@ -615,6 +620,13 @@ fun LePlayTubeApp() {
                 .graphicsLayer {
                     rotationY = appFlipRotation.value
                     cameraDistance = 16f
+                    // Scene freeze (the LeDocs pattern): while a portal
+                    // overlay or a glass sheet is open above the page, the
+                    // whole page composites as one offscreen texture instead
+                    // of redrawing (and re-blurring under the glass) per frame.
+                    compositingStrategy =
+                        if (overlayHost.overlayActive) CompositingStrategy.Offscreen
+                        else CompositingStrategy.Auto
                 }
         ) {
         AnimatedContent(
@@ -1117,6 +1129,9 @@ fun LePlayTubeApp() {
         }
 
         UpdateOverlay(updateState, pageBackdrop)
+
+        // The overlay portal renders last, above every screen and sheet.
+        OverlayLayer(overlayHost, glassBackdrop)
         }
     }
 }

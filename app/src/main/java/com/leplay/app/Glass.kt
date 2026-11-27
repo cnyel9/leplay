@@ -329,6 +329,30 @@ fun Modifier.pageGlass(shape: Shape, solid: Color, tintAlpha: Float = 0.45f): Mo
 }
 
 /**
+ * The cheap list surface (the LeDocs "wash", 0.1.7-test2): for cards, rows and
+ * chips that live inside scrolling content. No backdrop sampling, no blur, no
+ * lens, just the glass tint at rest plus a static light rim, so a scrolling
+ * list pays a plain background and a 1.dp border per item instead of a
+ * backdrop pass. Real refractive glass stays for floating chrome only.
+ * With Liquid Glass off it resolves to exactly the solid colour, like every
+ * other surface; on a shader-less device with glass on it keeps the same
+ * translucent tint the frosted surfaces use.
+ */
+@Composable
+fun Modifier.glassWash(shape: Shape, solid: Color): Modifier {
+    if (!GlassSettings.enabled || GlassSettings.liteMode) {
+        return this.clip(shape).background(solid)
+    }
+    val dark = isSystemInDarkTheme()
+    val rimTop = Color.White.copy(alpha = if (dark) 0.16f else 0.70f)
+    val rimBottom = Color.White.copy(alpha = if (dark) 0.03f else 0.18f)
+    return this
+        .clip(shape)
+        .background(solid.copy(alpha = 0.55f))
+        .border(1.dp, Brush.verticalGradient(listOf(rimTop, rimBottom)), shape)
+}
+
+/**
  * Refractive glass for a surface sitting on its own screen-local backdrop
  * layer, with exactly the 0.0.1 engine parameters (0.0.8-test3, owner
  * verdict: the expanded glass must look like 0.0.1, not like the frosted

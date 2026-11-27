@@ -453,6 +453,7 @@ fun UpdateOverlay(state: UpdateState, backdrop: Backdrop) {
         enter = fadeIn(tween(180)),
         exit = fadeOut(tween(150)),
     ) {
+        OverlayFreezeEffect()
         Box(
             Modifier
                 .fillMaxSize()
