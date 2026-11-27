@@ -2,6 +2,7 @@ package com.leplay.app
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,9 +29,16 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.isRuntimeShaderSupported
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
+
+/**
+ * The vendored backdrop module gates every shader effect per API level itself
+ * and exports no support probe; runtime shaders exist from Android 13 (API 33),
+ * the same line the published library used for this check.
+ */
+private fun isRuntimeShaderSupported(): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 /**
  * One place to decide whether the refractive glass shaders can run. Old Android
@@ -186,9 +194,9 @@ data class GlassSpec(
 fun glassSpec(
     shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
     tint: Color = glassFill(),
-    blur: Dp = 18.dp,
-    refractionHeight: Dp = 14.dp,
-    refractionAmount: Dp = 22.dp,
+    blur: Dp = 8.dp,
+    refractionHeight: Dp = 16.dp,
+    refractionAmount: Dp = 24.dp,
     shadow: Shadow? = Shadow.Default,
     highlight: Highlight? = Highlight.Default,
     innerShadow: InnerShadow? = InnerShadow.Default.copy(radius = 10.dp, alpha = 0.5f),
@@ -289,9 +297,9 @@ fun Modifier.pageGlass(shape: Shape, solid: Color, tintAlpha: Float = 0.45f): Mo
             glassSpec(
                 shape = shape,
                 tint = solid.copy(alpha = tintAlpha),
-                blur = 18.dp,
-                refractionHeight = 14.dp,
-                refractionAmount = 22.dp,
+                blur = 8.dp,
+                refractionHeight = 16.dp,
+                refractionAmount = 24.dp,
             ),
         )
     } else if (GlassQuality.effectsSupported) {
@@ -340,9 +348,9 @@ fun Modifier.ownLayerGlass(backdrop: Backdrop, shape: Shape, solid: Color, tint:
             glassSpec(
                 shape = shape,
                 tint = tint ?: glassFill(),
-                blur = 18.dp,
-                refractionHeight = 14.dp,
-                refractionAmount = 22.dp,
+                blur = 8.dp,
+                refractionHeight = 16.dp,
+                refractionAmount = 24.dp,
             ),
         )
     } else if (GlassSettings.enabled && !GlassSettings.liteMode) {

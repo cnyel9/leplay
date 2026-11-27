@@ -120,6 +120,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.throttleBackdrops
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.launch
@@ -141,6 +142,11 @@ class MainActivity : ComponentActivity() {
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        // Pre-compile the glass shaders on idle time, one per pass, so the first
+        // glass surface does not pay the AGSL compile cost (same pattern as LeDocs).
+        if (savedInstanceState == null) {
+            android.os.Looper.myQueue().addIdleHandler { com.kyant.backdrop.GlassShaderWarmup.next() }
         }
         setContent { LePlayTubeTheme { LePlayTubeApp() } }
     }
@@ -524,7 +530,15 @@ fun LePlayTubeApp() {
         derivedStateOf { player.current != null && (player.expanded || morph.dragging || morph.progress.isRunning || morph.progress.value > 0f) }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(c.surface)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(c.surface)
+            // While the player morph is in flight, glass below re-records its
+            // backdrop about ten times a second instead of every frame (the
+            // LeDocs pattern); it settles to full rate the moment motion stops.
+            .throttleBackdrops { morph.dragging || morph.progress.isRunning }
+    ) {
 
         val stageAspect = player.stageAspect
         val stageTopPx = with(density) {

@@ -11,8 +11,8 @@ android {
         applicationId = "com.leplay.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 144
-        versionName = "0.1.6"
+        versionCode = 145
+        versionName = "0.1.7-test1"
     }
 
     signingConfigs {
@@ -123,7 +123,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
 
-    implementation("io.github.kyant0:backdrop:2.0.1")
+    implementation(project(":backdrop"))
     implementation("io.github.kyant0:shapes:1.2.1")
 
     implementation("androidx.media3:media3-exoplayer:$media3")

@@ -19,3 +19,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "LePlay"
 include(":app")
+include(":backdrop")

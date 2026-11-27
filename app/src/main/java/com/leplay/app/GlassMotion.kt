@@ -30,8 +30,8 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastFirstOrNull
-import com.kyant.backdrop.RuntimeShader
-import com.kyant.backdrop.asComposeShader
+import android.graphics.RuntimeShader
+import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -190,11 +190,11 @@ half4 main(float2 coord) {
                 shader.apply {
                     val p = position(size, positionAnimation.value)
                     setFloatUniform("size", size.width, size.height)
-                    setColorUniform("color", Color.White.copy(0.15f * progress))
+                    setColorUniform("color", Color.White.copy(0.15f * progress).toArgb())
                     setFloatUniform("radius", size.minDimension * 1.5f)
                     setFloatUniform("position", p.x.fastCoerceIn(0f, size.width), p.y.fastCoerceIn(0f, size.height))
                 }
-                drawRect(ShaderBrush(shader.asComposeShader()), blendMode = BlendMode.Plus)
+                drawRect(ShaderBrush(shader), blendMode = BlendMode.Plus)
             } else {
                 drawRect(Color.White.copy(0.25f * progress), blendMode = BlendMode.Plus)
             }
