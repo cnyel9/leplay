@@ -11,8 +11,8 @@ android {
         applicationId = "com.leplay.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 146
-        versionName = "0.1.7-test2"
+        versionCode = 147
+        versionName = "0.1.7"
     }
 
     signingConfigs {

@@ -378,6 +378,13 @@ fun SettingsScreen(
                         onClick = { openRepo(leplayRepo) },
                         padded = false,
                     )
+                    SettingsRow(
+                        icon = Icons.Rounded.Code,
+                        title = "AndroidLiquidGlass",
+                        subtitle = I18n.t("liquid_glass_engine_sub", "Liquid glass engine by Kyant0 (Apache-2.0)"),
+                        onClick = { openRepo("https://github.com/Kyant0/AndroidLiquidGlass") },
+                        padded = false,
+                    )
                     val telegram = "https://github.com/cnyel9"
                     val openTelegram: () -> Unit = {
                         val app = Intent(Intent.ACTION_VIEW, Uri.parse(telegram))
@@ -884,6 +891,7 @@ private fun VersionHistoryContent() {
     // the release list from GitHub and force-closed when its LazyColumn was
     // measured inside the scrolling dialog. A static list cannot crash.
     val entries = listOf(
+        Triple("0.1.7", "29 Nov 2026", "A lighter, smoother glass look throughout the app: scrolling feels easier, the download dialogs are real glass now, and switches and the speed slider got a new glass design that responds to your touch."),
         Triple("0.1.6", "16 Nov 2026", "The \"YouTube refused the stream\" error now heals itself: recovery re-extracts the stream up to three times before giving up, cached streams follow the real expiry of their URLs instead of living for hours, and if the error still appears the app presses Retry on its own up to three times and resumes where playback stopped, so the message usually disappears without a tap."),
         Triple("0.1.5", "15 Nov 2026", "The player expand and minimize animation now also runs when Liquid Glass is off (the black theme): it used to jump instantly because Lite Mode, which is tied to that theme, suppressed it along with the other animations. The system reduce-motion setting is still respected, and Lite Mode still calms the other animations as before."),
         Triple("0.1.4", "14 Nov 2026", "The Music player now opens and closes with staged motion: the album artwork grows into place while the header, title and controls settle in sequence, following the minimize and expand gesture instead of fading in flat all at once."),
