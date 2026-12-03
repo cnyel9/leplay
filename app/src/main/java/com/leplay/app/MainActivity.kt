@@ -149,7 +149,17 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             android.os.Looper.myQueue().addIdleHandler { com.kyant.backdrop.GlassShaderWarmup.next() }
         }
-        setContent { LePlayTubeTheme { LePlayTubeApp() } }
+        // 0.1.8-test2 diagnostic: show the recorded startup crash, if any.
+        val crashTrace = StartupCrash.take(this)
+        setContent {
+            LePlayTubeTheme {
+                LePlayTubeApp()
+                var shownTrace by remember { mutableStateOf(crashTrace) }
+                shownTrace?.let { trace ->
+                    StartupCrashDialog(trace) { shownTrace = null }
+                }
+            }
+        }
     }
 
     override fun onResume() {

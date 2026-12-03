@@ -19,7 +19,13 @@ class LePlayApplication : OpenTuneApp(), ImageLoaderFactory {
     }
 
     override fun onCreate() {
-        super.onCreate()
+        // 0.1.8-test2 diagnostic: the transplant's first build force closed
+        // before any UI. A failure anywhere in OpenTune's startup chain
+        // (super.onCreate) is recorded for the in-app crash dialog and
+        // must not take LePlay itself down; LePlay's own inits still run.
+        runCatching { super.onCreate() }
+            .exceptionOrNull()?.let { StartupCrash.record(this, it) }
+        StartupCrash.installHandler(this)
         appContext = applicationContext
         TvMode.init(this)
         LanguageSettings.init(this)
