@@ -10,7 +10,12 @@
 # is markedly slower, the stutter on the first scrolls and the opening.
 # Shrinking removes library code nothing calls, the bulk of it unused
 # Material icons, which is where the size goes.
--dontobfuscate
+#
+# LePlay transplant: upstream's -dontobfuscate line is removed. This file
+# is a library consumer ProGuard file here, and global options like
+# -dontobfuscate are rejected in consumer files. The -keep rules below
+# still pin every reflection-reached package (and all of com.opentune)
+# by name, which is what the reflection and JNI paths actually need.
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,SourceFile,LineNumberTable,Exceptions
 
 # The app itself is small next to its libraries; keeping all of it means no
