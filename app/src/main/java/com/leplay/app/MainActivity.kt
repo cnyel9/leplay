@@ -149,16 +149,38 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             android.os.Looper.myQueue().addIdleHandler { com.kyant.backdrop.GlassShaderWarmup.next() }
         }
-        // 0.1.8-test2 diagnostic: show the recorded startup crash, if any.
-        val crashTrace = StartupCrash.take(this)
-        setContent {
-            LePlayTubeTheme {
-                LePlayTubeApp()
-                var shownTrace by remember { mutableStateOf(crashTrace) }
-                shownTrace?.let { trace ->
-                    StartupCrashDialog(trace) { shownTrace = null }
-                }
+        // 0.1.8-test3 diagnostic: if a startup crash was recorded, show it
+        // in a plain Android dialog BEFORE any Compose UI starts, so the
+        // trace stays reachable even when the crash happens inside the
+        // first composition itself.
+        val crashTrace = StartupCrash.peek(this)
+        fun showUi() {
+            setContent { LePlayTubeTheme { LePlayTubeApp() } }
+        }
+        if (crashTrace != null) {
+            val traceView = android.widget.TextView(this).apply {
+                text = crashTrace
+                setPadding(48, 24, 48, 24)
+                textSize = 11f
             }
+            val scroll = android.widget.ScrollView(this).apply { addView(traceView) }
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Startup crash (0.1.8-test3)")
+                .setView(scroll)
+                .setPositiveButton("Copy") { _, _ ->
+                    val cm = getSystemService(android.content.ClipboardManager::class.java)
+                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("LePlay startup crash", crashTrace))
+                    StartupCrash.clear(this)
+                    showUi()
+                }
+                .setNegativeButton("Close") { _, _ ->
+                    StartupCrash.clear(this)
+                    showUi()
+                }
+                .setCancelable(false)
+                .show()
+        } else {
+            showUi()
         }
     }
 

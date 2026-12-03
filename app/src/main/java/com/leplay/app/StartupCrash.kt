@@ -45,6 +45,17 @@ object StartupCrash {
         }
     }
 
+    /** Returns the stored trace without clearing it. */
+    fun peek(context: Context): String? {
+        val f = file(context)
+        if (!f.exists()) return null
+        return runCatching { f.readText() }.getOrNull()?.takeIf { it.isNotBlank() }
+    }
+
+    fun clear(context: Context) {
+        runCatching { file(context).delete() }
+    }
+
     /** Returns the stored trace once, clearing it. */
     fun take(context: Context): String? {
         val f = file(context)
@@ -53,6 +64,25 @@ object StartupCrash {
         runCatching { f.delete() }
         return text?.takeIf { it.isNotBlank() }
     }
+}
+
+/**
+ * Runs before Application.onCreate (providers are created first, and
+ * initOrder puts this one ahead of the other startup providers), so the
+ * crash recorder is already installed if a later provider or the
+ * Application itself dies during startup.
+ */
+class StartupCrashProvider : android.content.ContentProvider() {
+    override fun onCreate(): Boolean {
+        context?.let { StartupCrash.installHandler(it) }
+        return true
+    }
+
+    override fun query(uri: android.net.Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?) = null
+    override fun getType(uri: android.net.Uri): String? = null
+    override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri? = null
+    override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+    override fun update(uri: android.net.Uri, values: android.content.ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
 }
 
 @Composable

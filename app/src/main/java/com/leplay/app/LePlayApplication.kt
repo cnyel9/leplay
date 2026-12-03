@@ -19,13 +19,21 @@ class LePlayApplication : OpenTuneApp(), ImageLoaderFactory {
     }
 
     override fun onCreate() {
-        // 0.1.8-test2 diagnostic: the transplant's first build force closed
-        // before any UI. A failure anywhere in OpenTune's startup chain
-        // (super.onCreate) is recorded for the in-app crash dialog and
-        // must not take LePlay itself down; LePlay's own inits still run.
+        // 0.1.8-test3 diagnostic: test2 still force closed with no dialog,
+        // so the failure sits outside the OpenTune half that test2 caught:
+        // either LePlay's own init list below (running against the
+        // transplant's newer Media3, OkHttp and coroutines) or the first
+        // composition. Both halves are now caught and recorded separately,
+        // and the recorded trace is shown by MainActivity in a plain
+        // Android dialog before any Compose UI starts.
+        StartupCrash.installHandler(this)
         runCatching { super.onCreate() }
             .exceptionOrNull()?.let { StartupCrash.record(this, it) }
-        StartupCrash.installHandler(this)
+        runCatching { initLePlay() }
+            .exceptionOrNull()?.let { StartupCrash.record(this, it) }
+    }
+
+    private fun initLePlay() {
         appContext = applicationContext
         TvMode.init(this)
         LanguageSettings.init(this)
