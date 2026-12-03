@@ -199,7 +199,7 @@ class PlaybackService : MediaLibraryService() {
         // would overwrite and cancel each other's playback notification,
         // so the music service gets its own id and channel.
         setMediaNotificationProvider(
-            androidx.media3.session.DefaultMediaNotification.Provider.Builder(context)
+            androidx.media3.session.DefaultMediaNotificationProvider.Builder(context)
                 .setChannelId("opentune_playback")
                 .setNotificationId(1002)
                 .build()
