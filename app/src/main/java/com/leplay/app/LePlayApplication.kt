@@ -1,15 +1,17 @@
 package com.leplay.app
 
-import android.app.Application
 import android.content.Context
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.opentune.OpenTuneApp
 import coil.memory.MemoryCache
 import com.leplay.app.potoken.PoTokenGenerator
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 
-class LePlayApplication : Application(), ImageLoaderFactory {
+// Since 0.1.8-test1 the application also carries OpenTune (the Music
+// section): its onCreate runs first via super, then LePlay's own inits.
+class LePlayApplication : OpenTuneApp(), ImageLoaderFactory {
 
     companion object {
         lateinit var appContext: Context

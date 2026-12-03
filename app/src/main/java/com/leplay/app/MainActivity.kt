@@ -649,21 +649,10 @@ fun LePlayTubeApp() {
                     onSignIn = { signingIn = true }, onAccount = { openSettings = true },
                     scrollToTop = scrollToTop[Tab.Home] ?: 0,
                 )
-                Tab.Music -> MusicScreen(
-                    lib, contentPadding, musicFeed, onOpen = player::openMusic, onSearch = { openSearch = true },
-                    onAccount = { openSettings = true },
-                    onPlayNext = player::playNextMusic,
-                    onStartRadio = player::startRadio,
-                    onStartPlaylistRadio = player::startPlaylistRadio,
-                    onOpenQueue = { items, index -> player.openMusicQueue(items, index) },
-                    onOpenLooseQueue = { items, index ->
-                        player.openMusicQueue(items, index, source = MusicQueueSource.LooseList)
-                    },
-                    onOpenBoundQueue = { items, index ->
-                        player.openMusicQueue(items, index, source = MusicQueueSource.BoundList)
-                    },
-                    scrollToTop = scrollToTop[Tab.Music] ?: 0,
-                )
+                // 0.1.8-test1: the Music section is OpenTune now. Its whole
+                // UI lives in :opentune-ui and opens as its own activity;
+                // LePlay's old MusicScreen stays in the tree, unrouted.
+                Tab.Music -> OpenTuneMusicTab(contentPadding)
                 Tab.Shorts -> ShortsScreen(
                     onBack = { tab = Tab.Home },
                     onSignIn = { signingIn = true },
@@ -1287,4 +1276,36 @@ internal fun parseYouTubeLink(text: String): YouTubeLinkTarget? {
         return YouTubeLinkTarget("", false, playlistId = playlistId, isMusic = isMusic)
     }
     return null
+}
+
+// 0.1.8-test1: the Music tab is a doorway to OpenTune (module :opentune-ui),
+// which runs as its own activity with its own player. It opens by itself the
+// first time the tab is shown; the button reopens it after coming back.
+@Composable
+private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
+    val context = LocalContext.current
+    val openMusic = {
+        runCatching {
+            context.startActivity(Intent().setClassName(context, "com.opentune.MainActivity"))
+        }
+        Unit
+    }
+    LaunchedEffect(Unit) { openMusic() }
+    Box(
+        Modifier.fillMaxSize().padding(contentPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                Icons.Rounded.MusicNote, contentDescription = null,
+                Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                "Music is now powered by OpenTune",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
+            )
+            TextButton(onClick = openMusic) { Text("Open Music") }
+        }
+    }
 }

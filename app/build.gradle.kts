@@ -11,8 +11,8 @@ android {
         applicationId = "com.leplay.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 147
-        versionName = "0.1.7"
+        versionCode = 148
+        versionName = "0.1.8-test1"
     }
 
     signingConfigs {
@@ -124,6 +124,7 @@ dependencies {
 
 
     implementation(project(":backdrop"))
+    implementation(project(":opentune-ui"))
     implementation("io.github.kyant0:shapes:1.0.0")
 
     implementation("androidx.media3:media3-exoplayer:$media3")
@@ -134,7 +135,8 @@ dependencies {
     implementation("androidx.media3:media3-session:$media3")
     implementation("androidx.media3:media3-ui-compose:$media3")
 
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.5")
+    // NewPipeExtractor now arrives via :opentune-core (its stripped v0.26.3
+    // jar plus OpenTune's patched Utils); a second copy would not dex.
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.google.guava:guava:33.3.1-android")

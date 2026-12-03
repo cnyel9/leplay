@@ -20,3 +20,5 @@ dependencyResolutionManagement {
 rootProject.name = "LePlay"
 include(":app")
 include(":backdrop")
+include(":opentune-core")
+include(":opentune-ui")
