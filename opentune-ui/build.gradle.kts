@@ -69,7 +69,11 @@ dependencies {
     implementation("androidx.camera:camera-view:1.4.2")
 
     // Images (Coil 3 lives beside LePlay's Coil 2; different packages).
-    implementation("io.coil-kt.coil3:coil-compose:3.0.4")
+    // api, not implementation: OpenTuneApp (this module's public
+    // Application class, which LePlay's own Application extends)
+    // implements coil3's SingletonImageLoader.Factory, so the type is
+    // part of this module's ABI and must be visible to the app module.
+    api("io.coil-kt.coil3:coil-compose:3.0.4")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.0.4")
     implementation("io.coil-kt.coil3:coil-svg:3.0.4")
 }
