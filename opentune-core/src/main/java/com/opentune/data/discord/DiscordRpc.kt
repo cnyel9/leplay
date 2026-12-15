@@ -156,7 +156,10 @@ object DiscordRpc {
     fun setEnabled(on: Boolean) {
         // LePlay transplant: Discord presence is off in this build.
         _enabled.value = false
-    } else last?.let { update(it) }
+        gateway?.clear()
+        gateway?.close()
+        gateway = null
+        _status.value = Status.Off
     }
     /** The app is going away: the card comes down and the session closes at once. */
     fun closeSession() {
