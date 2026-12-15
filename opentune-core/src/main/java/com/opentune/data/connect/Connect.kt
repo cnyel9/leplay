@@ -216,9 +216,8 @@ object Connect {
     // ---- Settings --------------------------------------------------------------------------
 
     fun setEnabled(on: Boolean) {
-        _enabled.value = on
-        prefs?.edit { putBoolean("enabled", on) }
-        restart()
+        // LePlay transplant: Connect is off in this build, whatever the UI asks.
+        _enabled.value = false
     }
 
     fun setSyncPlays(on: Boolean) {
@@ -246,9 +245,8 @@ object Connect {
     }
 
     fun setAccountSync(on: Boolean) {
-        _accountSync.value = on
-        prefs?.edit { putBoolean("account_consent", on) }
-        if (on) syncAccount()
+        // LePlay transplant: Connect is off; no account key is ever stored.
+        _accountSync.value = false
     }
 
     /**
@@ -300,7 +298,7 @@ object Connect {
         _group.value ?: kotlinx.coroutines.withContext(Dispatchers.Main) { ensureGroup() }
 
     /** The group, made now if this device has none yet. */
-    fun ensureGroup(): ConnectGroup = _group.value ?: ConnectGroup.generate().also { join(it) }
+    fun ensureGroup(): ConnectGroup = _group.value ?: ConnectGroup.generate() // LePlay: never joined or stored
 
     /**
      * Makes this device one of [group]'s. With [bring], the devices of its
