@@ -27,9 +27,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -125,7 +124,6 @@ private fun groupWeight(rest: Float, pressed: Boolean, animate: Boolean): State<
 private fun animatedCorner(target: Dp, animate: Boolean): State<Dp> =
     animateDpAsState(target, if (animate) shapeSpring() else snap(), label = "corner")
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RowScope.ExpressivePlay(
     isPlaying: Boolean,
@@ -173,7 +171,7 @@ private fun RowScope.ExpressivePlay(
         ) { loading ->
             if (loading) {
                 // Expressive's loading indicator, its shapes morphing one into the next, in play's own ink.
-                LoadingIndicator(Modifier.size(52.dp), color = scheme.onPrimary)
+                CircularProgressIndicator(Modifier.size(52.dp), color = scheme.onPrimary)
             } else {
                 PlayPauseGlyph(isPlaying, scheme.onPrimary, animate, Modifier.size(38.dp))
             }

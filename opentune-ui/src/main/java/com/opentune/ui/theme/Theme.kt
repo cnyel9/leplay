@@ -71,7 +71,6 @@ fun songAccents(): Pair<Color, Color> {
     return primary to tertiary
 }
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun OpenTuneTheme(
     settings: ThemeSettings,
@@ -107,7 +106,6 @@ fun OpenTuneTheme(
 
     MaterialTheme(
         colorScheme = scheme.animated(),
-        motionScheme = motionFor(expressive),
         typography = rememberAppTypography(settings),
         shapes = shapes,
     ) {
@@ -124,7 +122,6 @@ fun OpenTuneTheme(
  * A dark scheme seeded from artwork, for the full player: it always reads as
  * a dark, immersive surface whatever the app theme is.
  */
-@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun PlayerTheme(seed: Color?, settings: ThemeSettings, neutral: Boolean = false, active: Boolean = true, content: @Composable () -> Unit) {
     val expressive = expressiveLook()
@@ -146,7 +143,6 @@ fun PlayerTheme(seed: Color?, settings: ThemeSettings, neutral: Boolean = false,
     ) else scheme
     MaterialTheme(
         colorScheme = if (!active) MaterialTheme.colorScheme else if (amoled) rememberSteadyScheme(playerScheme.toPureBlack()) else playerScheme.animated(),
-        motionScheme = motionFor(expressive),
         typography = rememberAppTypography(settings),
         shapes = shapesFor(expressive),
     ) {
