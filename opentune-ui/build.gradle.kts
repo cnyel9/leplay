@@ -19,7 +19,6 @@ android {
 
     defaultConfig {
         minSdk = 24
-        consumerProguardFiles("proguard-rules.pro")
         buildConfigField("String", "VERSION_NAME", "\"$appVersionName\"")
         buildConfigField("int", "VERSION_CODE", appVersionCode)
         buildConfigField("String", "CHANGELOG", "\"\"")
