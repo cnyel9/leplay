@@ -34,3 +34,10 @@
     public static *** d(...);
     public static *** i(...);
 }
+
+# Room instantiates generated database impls reflectively via the no-arg
+# constructor. Shrinking removed WorkDatabase_Impl.<init>, which crashed
+# WorkManager init at startup (0.1.8-test1..test5 force close, stack trace
+# from device 16 Dec 2026). Keep the constructors.
+-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }
+-keep class * extends androidx.room.RoomDatabase { <init>(); }

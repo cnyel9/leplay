@@ -11,8 +11,8 @@ android {
         applicationId = "com.leplay.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 152
-        versionName = "0.1.8-test5"
+        versionCode = 153
+        versionName = "0.1.8-test6"
         // LeMusic test builds ship arm64 only (size decision).
         ndk { abiFilters += listOf("arm64-v8a") }
     }
