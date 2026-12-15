@@ -6,7 +6,7 @@ import androidx.work.WorkManager
 import com.opentune.data.BootstrapLog
 
 /**
- * LePlay transplant: NepTune startup is deferred out of
+ * LePlay transplant: LeMusic startup is deferred out of
  * Application.onCreate. The 0.1.8 test builds force closed before any
  * UI with the whole chain in Application; now LePlay Home starts
  * exactly like 0.1.7, and LeMusic initializes on first use: the

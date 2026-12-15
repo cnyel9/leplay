@@ -16,7 +16,7 @@ import com.opentune.ui.ScreenCache
 import okio.Path.Companion.toOkioPath
 
 /**
- * NepTune's Application, kept for its Coil 3 factory and init sequence.
+ * LeMusic's Application, kept for its Coil 3 factory and init sequence.
  * Inside LePlay this class is never the registered Application:
  * LePlayApplication is, and LeMusic startup runs deferred through
  * [LeMusicBootstrap] the first time the LeMusic tab (or a background

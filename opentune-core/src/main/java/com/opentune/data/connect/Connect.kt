@@ -275,6 +275,8 @@ object Connect {
      * when [withAccount]. The watch's name once it answers, or null.
      */
     suspend fun addWatch(code: WatchCode, withAccount: Boolean): String? {
+        // LePlay transplant: Connect is off in this build.
+        return null
         val group = kotlinx.coroutines.withContext(Dispatchers.Main) { ensureGroup() }
         val cookie = if (withAccount) com.opentune.data.innertube.Innertube.cookie?.takeIf { com.opentune.data.account.AccountStore.signedIn.value } else null
         return WatchPairing.send(code, WatchOffer(group.encoded, cookie, _name.value))
@@ -306,6 +308,8 @@ object Connect {
      * some behind.
      */
     fun join(group: ConnectGroup, bring: Boolean = true, remember: Boolean = true) {
+        // LePlay transplant: Connect is off in this build.
+        return
         if (group == _group.value) return
         val old = _group.value
         _group.value = group
@@ -324,6 +328,8 @@ object Connect {
 
     /** Pairing with another device's code: its group, with this one's devices brought along and kept in the account. */
     fun pair(group: ConnectGroup) {
+        // LePlay transplant: Connect is off in this build.
+        return
         join(group)
         syncAccount(push = true)
     }

@@ -80,7 +80,7 @@ object UpdateCheck {
     }
 
     suspend fun check(): Result {
-        // LePlay transplant: NepTune's updater is off. LePlay ships its own
+        // LePlay transplant: LeMusic's updater is off. LePlay ships its own
         // updates; checking upstream releases would offer the wrong APK.
         return Result.UpToDate
     }
@@ -161,7 +161,7 @@ object UpdateCheck {
     internal fun fromPage(finalUrl: String, abis: List<String>): Release? {
         val version = TAG_IN_URL.find(finalUrl.substringBefore('?'))?.groupValues?.get(1) ?: return null
         val abi = abis.firstOrNull { it in BUILT_FOR } ?: "universal"
-        val name = "NepTune-v$version-$abi.apk"
+        val name = "LeMusic-v$version-$abi.apk"
         return Release(
             version = version,
             page = "$RELEASES_PAGE/tag/v$version",
@@ -283,7 +283,7 @@ object UpdateCheck {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(com.opentune.core.R.drawable.ic_stat_opentune)
-            .setContentTitle(com.opentune.i18n.Tr.f("NepTune {0} is out", release.version))
+            .setContentTitle(com.opentune.i18n.Tr.f("LeMusic {0} is out", release.version))
             .setContentText(com.opentune.i18n.Tr.f("Tap to update from {0}", BuildConfig.VERSION_NAME))
             .setContentIntent(open)
             .setAutoCancel(true)
