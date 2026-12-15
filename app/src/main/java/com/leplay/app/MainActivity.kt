@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
             }
             val scroll = android.widget.ScrollView(this).apply { addView(traceView) }
             android.app.AlertDialog.Builder(this)
-                .setTitle("Startup crash (0.1.8-test3)")
+                .setTitle("Startup crash (${BuildConfig.VERSION_NAME})")
                 .setView(scroll)
                 .setPositiveButton("Copy") { _, _ ->
                     val cm = getSystemService(android.content.ClipboardManager::class.java)

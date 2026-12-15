@@ -97,7 +97,7 @@ fun StartupCrashDialog(trace: String, onDismiss: () -> Unit) {
     val clipboard = LocalClipboardManager.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Startup crash (0.1.8-test2)") },
+        title = { Text("Startup crash (${BuildConfig.VERSION_NAME})") },
         text = {
             Text(
                 text = trace,
