@@ -1,6 +1,7 @@
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 // OpenTune's phone UI (GPL-3.0, github.com/justshivv/Opentune v1.1.0),
@@ -10,6 +11,7 @@ plugins {
 // LePlay's own version, read from the app module like :opentune-core does.
 val appBuild = rootProject.file("app/build.gradle.kts").readText()
 val appVersionName = Regex("""versionName = "([^"]+)"""").find(appBuild)!!.groupValues[1]
+val appVersionCode = Regex("""versionCode = (\d+)""").find(appBuild)!!.groupValues[1]
 
 android {
     namespace = "com.opentune"
@@ -19,6 +21,7 @@ android {
         minSdk = 24
         consumerProguardFiles("proguard-rules.pro")
         buildConfigField("String", "VERSION_NAME", "\"$appVersionName\"")
+        buildConfigField("int", "VERSION_CODE", appVersionCode)
         buildConfigField("String", "CHANGELOG", "\"\"")
     }
 

@@ -12,10 +12,10 @@ import androidx.media3.common.Player
 object AppHooks {
     /** Opens the app at its main screen, as its launcher icon does. */
     fun openApp(context: Context): Intent =
-        context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?.setPackage(context.packageName)
-            ?.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            ?: Intent(Intent.ACTION_MAIN).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // LePlay transplant: music notifications open the LeMusic
+        // activity, not LePlay Home.
+        Intent().setClassName(context, "com.opentune.MainActivity")
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
     /** Called as the player's song or state changes, for widgets showing it. */
     @Volatile var onPlayerChanged: (Context, Player?) -> Unit = { _, _ -> }

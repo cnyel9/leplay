@@ -34,22 +34,35 @@ internal class WrappedMusic(context: Context) {
         .setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
         .build()
-    private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-        .setAudioAttributes(attributes)
-        .setOnAudioFocusChangeListener { change ->
-            // Lost for good or for a while (a call, another app): quiet; back when it's returned.
-            held = change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
-                change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
-            wake()
-        }
-        .build()
+    // AudioFocusRequest is API 26; LePlay's minSdk is 24.
+    private val focus: AudioFocusRequest? =
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attributes)
+                .setOnAudioFocusChangeListener { change ->
+                    held = change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+                        change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
+                    wake()
+                }
+                .build()
+        } else null
+    private val legacyListener = AudioManager.OnAudioFocusChangeListener { change ->
+        held = change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ||
+            change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK
+        wake()
+    }
 
     /** Whether the music should be heard: it fades in, or fades out and pauses where it is. */
     fun setAudible(on: Boolean) {
         if (closing) return
         wanted = on
         if (on) {
-            held = audio?.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            held = if (focus != null && android.os.Build.VERSION.SDK_INT >= 26) {
+                audio?.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            } else {
+                @Suppress("DEPRECATION")
+                audio?.requestAudioFocus(legacyListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            }
             if (thread == null) thread = Thread(::run, "WrappedMusic").apply { start() }
         }
         wake()
@@ -123,7 +136,8 @@ internal class WrappedMusic(context: Context) {
     private fun finish(track: AudioTrack?) {
         runCatching { track?.stop() }
         track?.release()
-        audio?.abandonAudioFocusRequest(focus)
+        if (focus != null && android.os.Build.VERSION.SDK_INT >= 26) audio?.abandonAudioFocusRequest(focus)
+        else @Suppress("DEPRECATION") audio?.abandonAudioFocus(legacyListener)
         thread = null
         val then = onQuiet
         onQuiet = null

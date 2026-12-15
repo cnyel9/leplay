@@ -147,7 +147,7 @@ class PoTokenWebView private constructor(
 
         scope.launch(exceptionHandler) {
             val html = withContext(Dispatchers.IO) {
-                webView.context.assets.open("po_token.html").bufferedReader().use { it.readText() }
+                webView.context.assets.open("po_token_music.html").bufferedReader().use { it.readText() }
             }
 
             // calls downloadAndRunBotguard() when the page has finished loading

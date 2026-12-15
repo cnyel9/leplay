@@ -79,7 +79,13 @@ object UpdateCheck {
         data class Failed(val reason: String) : Result
     }
 
-    suspend fun check(): Result = withContext(Dispatchers.IO) {
+    suspend fun check(): Result {
+        // LePlay transplant: NepTune's updater is off. LePlay ships its own
+        // updates; checking upstream releases would offer the wrong APK.
+        return Result.UpToDate
+    }
+
+    private suspend fun checkUpstream(): Result = withContext(Dispatchers.IO) {
         val abis = Build.SUPPORTED_ABIS.toList()
         val viaApi = runCatching {
             Http.client.newCall(
@@ -155,7 +161,7 @@ object UpdateCheck {
     internal fun fromPage(finalUrl: String, abis: List<String>): Release? {
         val version = TAG_IN_URL.find(finalUrl.substringBefore('?'))?.groupValues?.get(1) ?: return null
         val abi = abis.firstOrNull { it in BUILT_FOR } ?: "universal"
-        val name = "OpenTune-v$version-$abi.apk"
+        val name = "NepTune-v$version-$abi.apk"
         return Release(
             version = version,
             page = "$RELEASES_PAGE/tag/v$version",
@@ -229,7 +235,11 @@ object UpdateCheck {
 
     /** Background checks, twice a day while automatic checks are on. */
     fun schedule(context: Context) {
+        // LePlay transplant: never schedule upstream update checks; also
+        // clear any job an earlier transplant build left behind.
         val work = runCatching { WorkManager.getInstance(context) }.getOrNull() ?: return
+        work.cancelUniqueWork(WORK)
+        if (true) return
         if (!com.opentune.data.settings.AppSettings.ui.value.checkForUpdates) {
             work.cancelUniqueWork(WORK)
             return
@@ -262,7 +272,7 @@ object UpdateCheck {
     private fun notify(context: Context, release: Release) {
         if (!com.opentune.data.releases.NewReleases.canNotify(context)) return
         val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) == null) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, com.opentune.i18n.Tr.t("App updates"), NotificationManager.IMPORTANCE_DEFAULT))
         }
         // Opening the app offers the update, from what this check remembered.
@@ -273,7 +283,7 @@ object UpdateCheck {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(com.opentune.core.R.drawable.ic_stat_opentune)
-            .setContentTitle(com.opentune.i18n.Tr.f("OpenTune {0} is out", release.version))
+            .setContentTitle(com.opentune.i18n.Tr.f("NepTune {0} is out", release.version))
             .setContentText(com.opentune.i18n.Tr.f("Tap to update from {0}", BuildConfig.VERSION_NAME))
             .setContentIntent(open)
             .setAutoCancel(true)
@@ -308,15 +318,19 @@ object UpdateCheck {
         )
     }
 
-    /**
-     * LePlay transplant (0.1.8-test1): OpenTune's self-update is disabled.
-     * Its releases belong to the standalone app (different package and
-     * signing key), and this build's version is LePlay's, so every upstream
-     * release would read as "newer", up to the forced UpdateRequired lock.
-     * Returning false keeps every caller (dialog, worker, UpdateLock)
-     * permanently at "up to date" without touching their code.
-     */
-    fun isNewer(candidate: String, current: String): Boolean = false
+    /** Compares dotted versions number by number: 1.10 is newer than 1.9. */
+    fun isNewer(candidate: String, current: String): Boolean {
+        // LePlay transplant: upstream versions never count as newer here.
+        if (true) return false
+        val a = candidate.split('.', '-').map { it.toIntOrNull() ?: 0 }
+        val b = current.split('.', '-').map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }
+            val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
 
     private fun JsonObject.str(key: String) = (this[key] as? JsonPrimitive)?.contentOrNull
 }

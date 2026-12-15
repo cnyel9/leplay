@@ -56,7 +56,7 @@ object AlbumCovers {
     /** Release kinds whose cover isn't the song's own album's. */
     private val SKIPPED_TYPES = setOf("Compilation", "DJ-mix", "Live", "Remix", "Mixtape/Street", "Demo")
     private const val LOCAL_ART = "content://media/external/audio/albumart"
-    private val USER_AGENT = "OpenTune/${BuildConfig.VERSION_NAME} ( https://github.com/justshivv/Opentune )"
+    private val USER_AGENT = "NepTune/${BuildConfig.VERSION_NAME} ( https://github.com/justshivv/Opentune )"
 
     private val json = Json { ignoreUnknownKeys = true }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -93,6 +93,9 @@ object AlbumCovers {
         return listOf(primaryArtist(cleaned.artist), cleaned.title, song.albumName.orEmpty()).joinToString("|") { it.lowercase(Locale.ROOT) }
     }
 
+    /** Whether [song] was looked up and every catalogue answered (a cover or a firm "none"). */
+    fun answered(song: Song): Boolean = wants(song) && cache.containsKey(keyOf(song))
+
     /** A previously resolved cover, ready before the player displays anything. */
     fun cached(song: Song): String? = if (wants(song)) cache[keyOf(song)]?.ifEmpty { null } else null
 
@@ -109,7 +112,9 @@ object AlbumCovers {
      */
     suspend fun coverFor(song: Song, durationMs: Long = 0): String? {
         if (!wants(song) || song.artist.isBlank() || song.title.isBlank()) return null
-        if (song.thumbnailUrl?.startsWith(LOCAL_ART) == true && hasLocalArt(song.thumbnailUrl)) return null
+        song.thumbnailUrl?.let { if (it.startsWith(LOCAL_ART) && hasLocalArt(it)) return null }
+        // A song from a picked folder only has a thumbnail when its file carries its own cover.
+        if (com.opentune.data.local.MusicFolder.isFolderSong(song.videoId) && song.thumbnailUrl != null) return null
         val key = keyOf(song)
         cache[key]?.let { return it.ifEmpty { null } }
         val cleaned = TrackNameCleaner.clean(song.title, song.artist)

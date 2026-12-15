@@ -28,18 +28,17 @@ import okhttp3.Request
 object Updater {
     private const val TAG = "Updater"
 
-    /** Whether Android lets OpenTune install apps; if not, [allowInstallsIntent] opens the switch. */
+    /** Whether Android lets the app install apps; if not, [allowInstallsIntent] opens the switch. */
     fun canInstall(context: Context) = context.packageManager.canRequestPackageInstalls()
 
     fun allowInstallsIntent(context: Context) =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
 
-    // LePlay transplant: renamed, LePlay's own updater stages its APKs in
-    // cacheDir/updates and the two must not delete each other's files.
     private fun dir(context: Context) = File(context.cacheDir, "opentune_updates")
-    private val VERSION_IN_NAME = Regex("""^OpenTune-v([0-9][0-9.]*)-[A-Za-z0-9_\-]+\.apk$""")
+    private val VERSION_IN_NAME = Regex("""^(?:NepTune|OpenTune)-v([0-9][0-9.]*)-[A-Za-z0-9_\-]+\.apk$""")
 
-    /** The version an update APK's file name carries, like 0.5.0 in OpenTune-v0.5.0-arm64-v8a.apk. */
+    /** The version an update APK's file name carries, like 1.2.0 in NepTune-v1.2.0-arm64-v8a.apk
+     * (releases before 1.2.0 were named OpenTune-v…). */
     internal fun versionOf(fileName: String): String? = VERSION_IN_NAME.find(fileName)?.groupValues?.get(1)
 
     /** Update APKs kept from earlier downloads, in bytes. */
@@ -189,7 +188,7 @@ object Updater {
                     Log.w(TAG, "Install failed: $status $message")
                     val text = when (status) {
                         PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                            "This update is signed differently from the installed app. Uninstall OpenTune, then install the update."
+                            "This update is signed differently from the installed app. Uninstall NepTune, then install the update."
                         PackageInstaller.STATUS_FAILURE_ABORTED -> "Update cancelled"
                         PackageInstaller.STATUS_FAILURE_STORAGE -> "Not enough space for the update"
                         else -> "Update failed${message?.let { ": $it" } ?: ""}"

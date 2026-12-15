@@ -11,8 +11,10 @@ android {
         applicationId = "com.leplay.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 151
-        versionName = "0.1.8-test4"
+        versionCode = 152
+        versionName = "0.1.8-test5"
+        // LeMusic test builds ship arm64 only (size decision).
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     signingConfigs {
@@ -107,7 +109,7 @@ kotlin {
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
-    val media3 = "1.10.1"
+    val media3 = "1.11.0"
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
 

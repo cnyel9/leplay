@@ -79,7 +79,7 @@ object Tr {
         return if (lang in TAGS) lang else "en"
     }
 
-    private fun systemTag(): String = Resources.getSystem().configuration.locales[0].toLanguageTag()
+    private fun systemTag(): String = Resources.getSystem().configuration.locales.takeIf { !it.isEmpty }?.get(0)?.toLanguageTag() ?: "en"
 
     private fun load(context: Context, tag: String): Map<String, String> = runCatching {
         val text = context.assets.open("i18n/$tag.json").bufferedReader().use { it.readText() }

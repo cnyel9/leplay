@@ -38,7 +38,7 @@ internal object ImportedFonts {
             require(validHeader(header)) { "This is not a supported TrueType or OpenType font." }
             // Validate using Android's actual font parser before storing the selection.
             if (android.os.Build.VERSION.SDK_INT >= 29) android.graphics.fonts.Font.Builder(destination).build()
-            requireNotNull(Typeface.Builder(destination).build()) { "Android could not read this font." }
+            requireNotNull(if (android.os.Build.VERSION.SDK_INT >= 26) Typeface.Builder(destination).build() else Typeface.createFromFile(destination)) { "Android could not read this font." }
             return id to name
         } catch (error: Exception) {
             destination.delete()

@@ -274,7 +274,7 @@ class MainActivity : ComponentActivity() {
 
 enum class Tab(val defaultLabel: String, val icon: ImageVector, val selectedIcon: ImageVector) {
     Home("Home", Icons.Outlined.Home, Icons.Rounded.Home),
-    Music("Music", Icons.Outlined.MusicNote, Icons.Rounded.MusicNote),
+    Music("LeMusic", Icons.Outlined.MusicNote, Icons.Rounded.MusicNote),
     Shorts("Shorts", Icons.Outlined.PlayCircle, Icons.Rounded.PlayCircle),
     Library("Library", Icons.Outlined.VideoLibrary, Icons.Rounded.VideoLibrary),
     Downloads("Saved", Icons.Outlined.Download, Icons.Rounded.Download);
@@ -282,7 +282,7 @@ enum class Tab(val defaultLabel: String, val icon: ImageVector, val selectedIcon
     val label: String
         get() = when (this) {
             Home -> I18n.t("tab_home", defaultLabel)
-            Music -> I18n.t("tab_music", defaultLabel)
+            Music -> "LeMusic"
             Shorts -> I18n.t("tab_shorts", defaultLabel)
             Library -> I18n.t("tab_library", defaultLabel)
             Downloads -> I18n.t("tab_downloads", defaultLabel)
@@ -1310,19 +1310,28 @@ internal fun parseYouTubeLink(text: String): YouTubeLinkTarget? {
     return null
 }
 
-// 0.1.8-test1: the Music tab is a doorway to OpenTune (module :opentune-ui),
-// which runs as its own activity with its own player. It opens by itself the
-// first time the tab is shown; the button reopens it after coming back.
+// LeMusic tab: doorway to the NepTune engine (module :opentune-ui),
+// running as its own activity. First open initializes LeMusic off the
+// main thread behind a loading state; later opens go straight in.
 @Composable
 private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
     val context = LocalContext.current
+    var loading by remember { mutableStateOf(!com.opentune.LeMusicBootstrap.started) }
     val openMusic = {
         runCatching {
             context.startActivity(Intent().setClassName(context, "com.opentune.MainActivity"))
         }
         Unit
     }
-    LaunchedEffect(Unit) { openMusic() }
+    LaunchedEffect(Unit) {
+        if (!com.opentune.LeMusicBootstrap.started) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.opentune.LeMusicBootstrap.ensureInit(context)
+            }
+            loading = false
+        }
+        openMusic()
+    }
     Box(
         Modifier.fillMaxSize().padding(contentPadding),
         contentAlignment = Alignment.Center,
@@ -1333,11 +1342,13 @@ private fun OpenTuneMusicTab(contentPadding: PaddingValues) {
                 Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary,
             )
             Text(
-                "Music is now powered by OpenTune",
+                if (loading) "Memuat LeMusic..." else "LeMusic",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
             )
-            TextButton(onClick = openMusic) { Text("Open Music") }
+            if (!loading) {
+                TextButton(onClick = openMusic) { Text("Buka LeMusic") }
+            }
         }
     }
 }

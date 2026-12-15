@@ -9,18 +9,16 @@ import com.leplay.app.potoken.PoTokenGenerator
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 
-// 0.1.8-test4 bisect build: test1 to test3 all force closed before any
-// UI and before the crash recorder could show anything, so this build
-// removes OpenTune from app startup entirely. The Application is plain
-// LePlay again (OpenTuneApp is NOT the superclass and its onCreate chain
-// never runs); only LePlay's own inits run, exactly as in 0.1.7. If this
-// build opens, the poison is in OpenTune's startup presence (its
-// Application chain or class loading); if it still dies, the poison is
-// in the merged artifacts (manifest, providers, dex). The Music tab
-// still launches OpenTune's activity, but without its Application init
-// it is expected to misbehave in this build; that is not what test4
-// measures.
-class LePlayApplication : Application(), ImageLoaderFactory {
+// 0.1.8-test5: NepTune v1.2.0 transplanted as LeMusic. LePlay Home
+// starts exactly like 0.1.7; LeMusic startup is deferred to first use
+// (LeMusicBootstrap) after test1-test4 force closed before any UI with
+// the music chain inside Application.onCreate.
+class LePlayApplication : Application(), ImageLoaderFactory, androidx.work.Configuration.Provider {
+
+    // LeMusic: WorkManager builds lazily on first getInstance (tab,
+    // service, worker, reboot job), never in the provider phase.
+    override val workManagerConfiguration: androidx.work.Configuration
+        get() = androidx.work.Configuration.Builder().build()
 
     companion object {
         lateinit var appContext: Context
@@ -30,6 +28,15 @@ class LePlayApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         StartupCrash.installHandler(this)
+        StartupCrash.breadcrumb(this, "app:onCreate")
+        // LeMusic artwork loader (Coil 3), registered explicitly since
+        // this Application is not NepTune's. Registration only; the
+        // loader itself builds on first artwork request.
+        runCatching {
+            coil3.SingletonImageLoader.setSafe { context ->
+                com.opentune.OpenTuneApp.buildImageLoader(context)
+            }
+        }.exceptionOrNull()?.let { StartupCrash.record(this, it) }
         runCatching { initLePlay() }
             .exceptionOrNull()?.let { StartupCrash.record(this, it) }
     }

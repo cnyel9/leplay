@@ -175,7 +175,7 @@ object NewReleases {
     fun notify(context: Context, releases: List<Release>) {
         if (releases.isEmpty() || !canNotify(context)) return
         val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) == null) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, com.opentune.i18n.Tr.t("New releases"), NotificationManager.IMPORTANCE_DEFAULT))
         }
         val manager = NotificationManagerCompat.from(context)
@@ -218,6 +218,7 @@ object NewReleases {
 
     class Worker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
+            runCatching { com.opentune.data.Core.init(applicationContext as android.app.Application) }
             if (!AppSettings.library.value.releaseAlerts) return Result.success()
             val found = runCatching { check() }.getOrElse { return Result.retry() }
             Log.i(TAG, "${found.size} new release(s) from ${followed.value.size} artists")

@@ -28,6 +28,13 @@ object StartupCrash {
 
     private fun file(context: Context) = File(context.filesDir, FILE_NAME)
 
+    fun breadcrumb(context: Context, phase: String) {
+        runCatching {
+            File(context.filesDir, "lemusic_breadcrumb.txt")
+                .appendText("${System.currentTimeMillis()} $phase\n")
+        }
+    }
+
     fun record(context: Context, throwable: Throwable) {
         runCatching {
             val sw = StringWriter()
